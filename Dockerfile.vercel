@@ -2,5 +2,5 @@
 FROM docker.litellm.ai/berriai/litellm@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46
 # Migrations take too long for a Vercel cold start; run ./migrate.sh instead
 ENV DISABLE_SCHEMA_UPDATE=true
-# Use the direct (unpooled) Neon URL
-ENTRYPOINT ["/bin/sh", "-c", "export DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\"; exec /app/docker-entrypoint.sh --port 4000"]
+COPY start.py /app/start.py
+ENTRYPOINT ["python", "/app/start.py"]
