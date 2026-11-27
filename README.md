@@ -12,3 +12,7 @@ It adds the database, sets the secrets and deploys. Secrets live only in Vercel,
 
 Change the image in `Dockerfile.vercel`, run `./migrate.sh`, then push.
 The first setup also needs `./migrate.sh` once, since the app does not update the database on startup.
+
+## Why there is a cron job
+
+The app shuts down after about 5 minutes without traffic, and a cold start takes 20 to 50 seconds. `vercel.json` pings `/health/liveliness` every 4 minutes to keep it warm. This needs a Pro plan.
