@@ -2,6 +2,7 @@
 
 Vercel stops a container that is not listening within about 30 seconds,
 and LiteLLM takes longer than that to start. Early requests wait here.
+If LiteLLM exits, it is restarted instead of taking the container down.
 """
 import asyncio
 import os
@@ -38,11 +39,21 @@ async def main():
     if url := os.environ.get("DATABASE_URL_UNPOOLED"):
         os.environ["DATABASE_URL"] = url
     server = await asyncio.start_server(handle, "0.0.0.0", PUBLIC)
-    litellm = await asyncio.create_subprocess_exec(
-        "/app/docker-entrypoint.sh", "--host", "127.0.0.1", "--port", str(INTERNAL)
-    )
     async with server:
-        raise SystemExit(await litellm.wait())
+        # Restart LiteLLM if it exits, for example when the database is
+        # briefly unreachable at startup. Waiting requests ride it out.
+        delay = 1
+        while True:
+            litellm = await asyncio.create_subprocess_exec(
+                "/app/docker-entrypoint.sh", "--host", "127.0.0.1", "--port", str(INTERNAL)
+            )
+            started = asyncio.get_running_loop().time()
+            code = await litellm.wait()
+            if asyncio.get_running_loop().time() - started > 300:
+                delay = 1  # it ran fine for a while, so retry quickly
+            print(f"start.py: LiteLLM exited with code {code}, restarting in {delay}s", flush=True)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 30)
 
 
 asyncio.run(main())
