@@ -21,3 +21,4 @@ The app shuts down after about 5 minutes without traffic, and a cold start takes
 
 - UI files (`/litellm-asset-prefix/_next/static/*`) have content-hashed names, so `vercel.json` lets Vercel's CDN cache them for a year. Only API calls reach the container.
 - `start.py` restarts LiteLLM if it fails at startup (for example a brief Neon outage), instead of letting the container exit and return errors.
+- Every deploy starts with an empty CDN cache. Run `./warm.sh` after a deploy so the first real visit is fast.

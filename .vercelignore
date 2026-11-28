@@ -1,3 +1,4 @@
 .env*
 setup.sh
 migrate.sh
+warm.sh
